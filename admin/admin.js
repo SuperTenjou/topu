@@ -386,7 +386,7 @@ function showLogin() {
     if (!f.get("email") || !f.get("password")) { err.textContent = "Enter your email and password."; return; }
     btn.disabled = true; btn.textContent = "Signing in…"; err.textContent = "";
     const { error } = await sb.auth.signInWithPassword({ email: String(f.get("email")).trim(), password: f.get("password") });
-    if (error) { err.textContent = error.message === "Invalid login credentials" ? "Email or password is wrong." : "Couldn't sign in. Check your connection."; btn.disabled = false; btn.textContent = "Sign in"; return; }
+    if (error) { err.textContent = error.message === "Invalid login credentials" ? "Email or password is wrong." : `Couldn't sign in: ${error.message || "check your connection"}`; btn.disabled = false; btn.textContent = "Sign in"; return; }
     boot();
   });
 }
