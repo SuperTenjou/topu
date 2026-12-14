@@ -6,7 +6,7 @@
 
 export const CONFIG = {
   // Supabase > Project Settings > API (Data API)
-  SUPABASE_URL: "https://uijjxqvhvcaiwdcqkwus.supabase.co/rest/v1/",
+  SUPABASE_URL: "https://uijjxqvhvcaiwdcqkwus.supabase.co",
   SUPABASE_KEY: "sb_publishable_hePLZGLEKENEc24fa-H83A_km4k6mIx",
 
   // From: node tools/generate-vapid-keys.mjs  (the first line it prints)
