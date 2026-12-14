@@ -10,7 +10,7 @@ export const CONFIG = {
   SUPABASE_KEY: "sb_publishable_hePLZGLEKENEc24fa-H83A_km4k6mIx",
 
   // From: node tools/generate-vapid-keys.mjs  (the first line it prints)
-  VAPID_PUBLIC_KEY: "BIxMsZauwddDAil9IXNvxfNb-_p-RhqVcQJTvGmT3AIgcZl3xU14Qzy7h1I9_OJhYvpFBxh645Xl7ZrSuzVsBDE",
+    VAPID_PUBLIC_KEY: "BNaxy_OIdqQwzDWG6LvbsIKTaeeasvNR57mDcws8LEM03uGVTjlMdmRcidOF4CP2fRTYtlkpkOKX3g0wqNuxKlk",
 
   APP_NAME: "3yo Topu",
   HER_NAME: "Zarifah",
