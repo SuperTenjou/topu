@@ -1,0 +1,22 @@
+/* Admin portal: same system as her app, butter-led so the two never get mixed up */
+
+.countdown {
+  background: var(--butter-soft); border-radius: var(--r-hero); padding: 22px 20px; text-align: left;
+}
+.countdown .num { font-size: 64px; font-weight: 850; line-height: 1; color: var(--ink); letter-spacing: -0.02em; }
+.countdown .lbl { font-weight: 700; font-size: 18px; margin-top: 4px; }
+.countdown .sub { color: var(--ink-2); font-size: 15px; margin-top: 2px; }
+.countdown .beads { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 14px; }
+.countdown .beads i { width: 8px; height: 8px; border-radius: 50%; background: var(--butter); }
+
+.ping-row.unseen .row-title { color: var(--rose); }
+.ping-emoji { font-size: 24px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--pink-soft); flex: none; }
+
+.status { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 8px; white-space: nowrap; }
+.status.sent { background: var(--pink-soft); color: var(--rose); }
+.status.read { background: var(--pink); color: var(--on-pink); }
+.status.waiting { background: var(--butter-soft); color: var(--ink); }
+
+.fab-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.row .grow > .note-body { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.msg-grid .field textarea { min-height: 70px; }

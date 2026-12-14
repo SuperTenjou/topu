@@ -1,0 +1,9 @@
+# Secrets: never commit these
+supabase/.env.secrets
+supabase/.temp/
+supabase/.branches/
+vapid-keys.txt
+.env
+*.local
+.DS_Store
+node_modules/

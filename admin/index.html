@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Topu Admin</title>
+  <meta name="theme-color" content="#fef4d4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1417" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Topu Admin">
+  <meta name="robots" content="noindex">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="./admin.css">
+  <script src="../shared/vendor/supabase.js" defer></script>
+  <script type="module" src="./admin.js"></script>
+</head>
+<body>
+  <header class="visually-hidden"><p>Topu Admin, Efey's control panel for 3yo Topu</p></header>
+  <main id="main" tabindex="-1"></main>
+  <nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
+    <div class="tabbar-inner">
+      <a class="tab" href="#home" data-tab="home"><span data-icon="home"></span>Home</a>
+      <a class="tab" href="#notes" data-tab="notes"><span data-icon="note"></span>Notes</a>
+      <a class="tab" href="#letters" data-tab="letters"><span data-icon="letters"></span>Letters</a>
+      <a class="tab" href="#meetup" data-tab="meetup"><span data-icon="meet"></span>Meetup</a>
+    </div>
+  </nav>
+</body>
+</html>
