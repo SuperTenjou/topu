@@ -404,7 +404,13 @@ async function boot() {
   $("#main").innerHTML = loadingHTML;
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return showLogin();
-  try { me = await getRole(sb); } catch { return showMessage("You're offline", "Topu Admin needs the internet. Reopen it when you're connected.", false); }
+  try { me = await getRole(sb); }
+  catch (e) {
+    const offline = !navigator.onLine || /fetch|network|load failed/i.test(e?.message || "");
+    return offline
+      ? showMessage("You're offline", "Topu Admin needs the internet. Reopen it when you're connected.", false)
+      : showMessage("Couldn't load your account", `Supabase said: ${e?.message || e?.code || "unknown error"}`, true);
+  }
   if (!me || me.role !== "him") { me = null; return showMessage("Wrong account", "This account isn't linked as the admin. Sign out and use yours.", true); }
   $("#tabbar").hidden = false;
   render(); refresh();

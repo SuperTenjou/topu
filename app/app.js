@@ -668,7 +668,9 @@ async function boot() {
   if (!session) return showLogin();
   try {
     me = await getRole(sb);
-  } catch {
+  } catch (e) {
+    const offline = !navigator.onLine || /fetch|network|load failed/i.test(e?.message || "");
+    if (!offline) return showMessage("Couldn't load your account", `Supabase said: ${e?.message || e?.code || "unknown error"}`, true);
     // Offline: trust the saved session and carry on with local data.
     me = { role: "her", user: session.user };
   }
