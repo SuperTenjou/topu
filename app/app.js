@@ -6,6 +6,7 @@ import {
   callNotify, pushStatus, enablePush, disablePush, isStandalone, registerSW, ICONS,
 } from "../shared/core.js";
 import { predict, dayKind, sortPeriods, cycleLengths } from "./cycle.js";
+import { createTrip } from "../shared/trip.js";
 
 const STORE = "topu.v1";
 const CACHE = "topu.remote.v1";
@@ -121,7 +122,33 @@ function removePeriod(start) {
 }
 
 // ---------- screens ----------
-const routes = ["today", "calendar", "letters", "me"];
+const routes = ["today", "calendar", "letters", "trip", "me"];
+
+// ----- Trip (shared with Efey) -----
+const trip = createTrip({
+  sb: () => sb, role: "her", names: { her: CONFIG.HER_NAME, him: CONFIG.HIS_NAME },
+  rerender: () => { if (route() === "trip") render(); },
+  privateHint: periodHint,
+});
+let tripStarted = false;
+
+/** Computed on this phone only, never sent to the server. */
+function periodHint(start, end) {
+  const p = pred();
+  if (p.status === "none" || !p.lastStart) return null;
+  // Uncertainty adds up each cycle: n cycles ahead, the start can be anywhere
+  // from n x shortest to n x longest days after the last period.
+  for (let n = 1; n <= 15; n++) {
+    const earliest = addDays(p.lastStart, n * p.lo);
+    const latest = addDays(p.lastStart, n * p.hi);
+    if (diffDays(end, earliest) > 0) break;
+    if (diffDays(start, addDays(latest, p.periodLength - 1)) >= 0) {
+      const sure = n <= 2 ? "" : ` This far ahead it's a wide guess (${fmt.range(earliest, latest)}), and it gets sharper each cycle you log.`;
+      return `your period could fall during the trip.${sure} Pack pads and pain relief just in case, and maybe keep one day easy.`;
+    }
+  }
+  return null;
+}
 function route() { const h = location.hash.slice(1); return routes.includes(h) ? h : "today"; }
 let calMonth = todayISO().slice(0, 7);
 
@@ -136,8 +163,9 @@ function render() {
   lt.setAttribute("aria-label", `From ${CONFIG.HIS_NAME}${unread ? ", something new" : ""}`);
   const main = $("#main");
   main.className = "screen";
-  main.innerHTML = { today: viewToday, calendar: viewCalendar, letters: viewLetters, me: viewMe }[r]();
-  bind[r]?.(main);
+  if (r === "trip" && !tripStarted) { tripStarted = true; trip.load(); }
+  main.innerHTML = { today: viewToday, calendar: viewCalendar, letters: viewLetters, trip: trip.view, me: viewMe }[r]();
+  if (r === "trip") trip.bind(main); else bind[r]?.(main);
 }
 
 // ----- Today -----
@@ -683,6 +711,8 @@ async function boot() {
 }
 
 window.addEventListener("hashchange", () => { render(); $("#main").focus({ preventScroll: true }); window.scrollTo(0, 0); });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && me) { render(); refreshRemote(); } });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && me) { render(); refreshRemote(); if (tripStarted) trip.load(); }
+});
 registerSW();
 window.addEventListener("load", boot);

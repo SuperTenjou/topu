@@ -42,6 +42,20 @@ Deno.serve(async (req) => {
       return json({ ok: true, delivered: n });
     }
 
+    if (action === "trip_update") {
+      // Tell the other person what was added to the trip.
+      const what = String(body.what ?? "").slice(0, 120);
+      const where = body.kind === "place" ? "places to go" : body.kind === "idea" ? "ideas" : body.kind === "pack" ? "packing list" : "trip plan";
+      const who = role === "her" ? "Zarifah" : "Efey";
+      const n = await pushToRole(db, role === "her" ? "him" : "her", {
+        title: `${who} added to the ${where}`,
+        body: what || "Open the Trip tab to see it.",
+        url: "./#trip",
+        tag: "trip",
+      });
+      return json({ ok: true, delivered: n });
+    }
+
     if (role === "her" && action === "ping") {
       const kind = String(body.kind ?? "");
       if (!(kind in PING_TEXT)) return json({ error: "unknown kind" }, 400);

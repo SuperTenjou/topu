@@ -5,6 +5,7 @@ import {
   openSheet, sheetHead, loadingHTML, stateHTML, isConfigured, makeClient, getRole,
   callNotify, pushStatus, enablePush, disablePush, registerSW, ICONS,
 } from "../shared/core.js";
+import { createTrip } from "../shared/trip.js";
 
 const HER = CONFIG.HER_NAME;
 const MILESTONES = [30, 14, 7, 3, 1, 0];
@@ -33,7 +34,12 @@ async function refresh() {
 const nextMeetup = () => (data.meetups || []).find((m) => diffDays(todayISO(), m.meet_on) >= 0) || null;
 
 // ---------- screens ----------
-const routes = ["home", "notes", "letters", "meetup"];
+const routes = ["home", "notes", "letters", "meetup", "trip"];
+const trip = createTrip({
+  sb: () => sb, role: "him", names: { her: CONFIG.HER_NAME, him: CONFIG.HIS_NAME },
+  rerender: () => { if (route() === "trip") render(); },
+});
+let tripStarted = false;
 const route = () => { const h = location.hash.slice(1); return routes.includes(h) ? h : "home"; };
 
 function render() {
@@ -47,8 +53,9 @@ function render() {
   ht.setAttribute("aria-label", unseen ? `Home, ${HER} needs you` : "Home");
   const main = $("#main");
   main.className = "screen";
-  main.innerHTML = { home: viewHome, notes: viewNotes, letters: viewLetters, meetup: viewMeetup }[r]();
-  bind[r](main);
+  if (r === "trip" && !tripStarted) { tripStarted = true; trip.load(); }
+  main.innerHTML = { home: viewHome, notes: viewNotes, letters: viewLetters, meetup: viewMeetup, trip: trip.view }[r]();
+  if (r === "trip") trip.bind(main); else bind[r](main);
 }
 
 /** Shared wrapper for loading / error states of a list. */
@@ -417,6 +424,8 @@ async function boot() {
 }
 
 window.addEventListener("hashchange", () => { render(); $("#main").focus({ preventScroll: true }); window.scrollTo(0, 0); });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && me) refresh(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && me) { refresh(); if (tripStarted) trip.load(); }
+});
 registerSW();
 window.addEventListener("load", boot);

@@ -1,0 +1,80 @@
+/* Trip planner (shared by both apps). Same bead motif: stops are beads on a line. */
+
+.fab-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.field-legend { font-size: 14px; font-weight: 650; color: var(--ink-2); margin: 0 4px 8px; padding: 0; }
+.trip-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.trip-switch-field { display: flex; flex-direction: column; }
+.trip-switch-field .switch { margin-top: 10px; }
+
+/* route: beads on a dotted line */
+.trip-start { background: var(--card); border-radius: var(--r-hero); box-shadow: var(--shadow-hero); padding: 22px 18px; }
+.trip-route-card { background: var(--card); border-radius: var(--r-hero); box-shadow: var(--shadow-hero); padding: 18px 14px 14px; }
+.trip-route { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-between; position: relative; }
+.trip-route::before {
+  content: ""; position: absolute; top: 9px; left: var(--edge, 12.5%); right: var(--edge, 12.5%); height: 0;
+  border-top: 3px dotted var(--pink);
+}
+.trip-route li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; min-width: 0; }
+.trip-bead { width: 20px; height: 20px; border-radius: 50%; background: var(--butter); box-shadow: 0 0 0 4px var(--card); }
+.trip-bead.end { background: var(--pink); }
+.trip-stop { font-size: 13px; font-weight: 700; text-align: center; line-height: 1.2; padding: 0 2px; overflow-wrap: anywhere; }
+
+.trip-hint { margin-top: 12px; background: var(--pink-soft); border-radius: var(--r-row); padding: 12px 14px; font-size: 15px; line-height: 1.4; }
+
+/* plan */
+.trip-day .section-title { display: flex; align-items: baseline; gap: 8px; }
+.trip-day-date { font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.trip-day .btn-plain { margin-top: 4px; }
+.trip-item { padding-left: 8px; gap: 6px; }
+.trip-open { background: none; border: 0; font: inherit; color: inherit; text-align: left; padding: 4px 0; min-height: 44px; }
+.trip-open:hover .row-title { color: var(--rose); }
+.trip-check {
+  width: 44px; height: 44px; flex: none; border: 0; background: none; display: grid; place-items: center; border-radius: 50%;
+}
+.trip-check span { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--pink); display: block; position: relative; }
+.trip-check:hover span { background: var(--pink-soft); }
+.trip-check[aria-checked="true"] span { background: var(--rose); border-color: var(--rose); }
+.trip-check[aria-checked="true"] span::after {
+  content: ""; position: absolute; left: 7px; top: 3px; width: 6px; height: 11px;
+  border: solid var(--on-rose); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
+}
+.trip-item.is-done .row-title { text-decoration: line-through; color: var(--ink-2); }
+.trip-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.trip-cost { font-weight: 700; font-size: 15px; white-space: nowrap; }
+.trip-del { color: var(--ink-2); font-size: 14px; }
+
+/* ideas */
+.trip-heart { width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; color: var(--pink); }
+.trip-heart svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; transition: transform 0.2s ease; }
+.trip-heart:hover { background: var(--pink-soft); }
+.trip-heart.on { color: var(--rose); }
+.trip-heart.on svg { fill: currentColor; transform: scale(1.08); }
+
+/* packing */
+.pack-add { display: flex; gap: 8px; margin-top: 8px; }
+.pack-add .input { flex: 1; }
+.pack-add .btn { flex: none; }
+
+/* budget */
+.trip-total { background: var(--butter-soft); border-radius: var(--r-hero); padding: 20px; display: grid; gap: 4px; }
+.trip-total-num { font-size: 40px; font-weight: 850; line-height: 1.05; letter-spacing: -0.01em; }
+.trip-total-lbl { font-weight: 650; }
+.trip-total-sub { color: var(--ink-2); font-size: 15px; }
+.trip-bar { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; padding: 8px 0; }
+.trip-bar + .trip-bar { border-top: 1px solid var(--line); }
+.trip-bar-lbl { font-weight: 600; }
+.trip-bar-val { font-weight: 700; }
+.trip-bar-track { grid-column: 1 / -1; height: 8px; border-radius: 8px; background: var(--pink-soft); overflow: hidden; }
+.trip-bar-track i { display: block; height: 100%; border-radius: 8px; background: var(--rose); }
+
+/* status chips (also used in her app) */
+.status { display: inline-block; font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 8px; white-space: nowrap; }
+.status.read { background: var(--pink); color: var(--on-pink); }
+
+/* Where: undecided route + chosen places */
+.trip-undecided { display: flex; align-items: center; gap: 14px; padding: 2px 4px; }
+.trip-undecided .trip-bead { flex: none; background: var(--butter); box-shadow: 0 0 0 6px var(--butter-soft); }
+.trip-chosen { background: var(--butter-soft); }
+.trip-chosen .row-sub { color: var(--ink); font-weight: 650; }
+.trip-filter { margin-bottom: 12px; }
+.segmented span { padding: 0 2px; }
