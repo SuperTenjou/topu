@@ -78,3 +78,5 @@
 .trip-chosen .row-sub { color: var(--ink); font-weight: 650; }
 .trip-filter { margin-bottom: 12px; }
 .segmented span { padding: 0 2px; }
+.trip-files { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.trip-file { min-height: 44px; font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

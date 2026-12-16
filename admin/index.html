@@ -15,21 +15,28 @@
   <link rel="icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="../shared/trip.css">
+  <link rel="stylesheet" href="../shared/spend.css">
+  <link rel="stylesheet" href="../shared/vault.css">
+  <link rel="stylesheet" href="../shared/cycle.css">
   <link rel="stylesheet" href="./admin.css">
   <script src="../shared/vendor/supabase.js" defer></script>
   <script type="module" src="./admin.js"></script>
 </head>
 <body>
   <header class="visually-hidden"><p>Topu Admin, Efey's control panel for 3yo Topu</p></header>
-  <main id="main" tabindex="-1"></main>
-  <nav class="tabbar" id="tabbar" aria-label="Sections" hidden>
-    <div class="tabbar-inner">
-      <a class="tab" href="#home" data-tab="home"><span data-icon="home"></span>Home</a>
-      <a class="tab" href="#notes" data-tab="notes"><span data-icon="note"></span>Notes</a>
-      <a class="tab" href="#letters" data-tab="letters"><span data-icon="letters"></span>Letters</a>
-      <a class="tab" href="#meetup" data-tab="meetup"><span data-icon="meet"></span>Meetup</a>
-      <a class="tab" href="#trip" data-tab="trip"><span data-icon="trip"></span>Trip</a>
-    </div>
-  </nav>
+  <div id="menu" class="drop-menu" aria-hidden="true">
+    <nav aria-label="Sections"><ul id="menu-list" class="menu-list"></ul></nav>
+    <p id="menu-foot" class="menu-foot"></p>
+  </div>
+  <div id="page" class="drop-page">
+    <header class="topbar">
+      <span class="topbar-title">Topu Admin</span>
+      <button id="menu-btn" class="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
+        <span class="menu-lines" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </header>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <button id="menu-catch" class="menu-catch" hidden aria-label="Close menu"></button>
 </body>
 </html>

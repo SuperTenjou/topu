@@ -2,8 +2,10 @@
 supabase/.env.secrets
 supabase/.temp/
 supabase/.branches/
-vapid-keys.txt
 .env
 *.local
 .DS_Store
 node_modules/
+
+# Notification keys from tools/generate-vapid-keys.mjs
+vapid-keys.txt

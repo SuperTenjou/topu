@@ -82,13 +82,13 @@ Deno.serve(async (req) => {
           await db.from("notes").update({ sent_at: new Date().toISOString() }).eq("id", pool[0].id);
         }
       }
-      const { data: f } = await db.from("cycle_forecast").select("share_heads_up")
+      const { data: f } = await db.from("cycle_forecast").select("share_heads_up, share_full")
         .eq("user_id", user.id).maybeSingle();
-      if (f?.share_heads_up) {
+      if (f?.share_heads_up || f?.share_full) {
         await pushToRole(db, "him", {
           title: "Zarifah's period started",
-          body: "Be extra sweet today.",
-          url: "./",
+          body: "Remind her: pads, painkillers, warm water. Be extra sweet today.",
+          url: f.share_full ? "./#cycle" : "./",
           tag: "cycle",
         });
       }

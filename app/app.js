@@ -6,7 +6,11 @@ import {
   callNotify, pushStatus, enablePush, disablePush, isStandalone, registerSW, ICONS,
 } from "../shared/core.js";
 import { predict, dayKind, sortPeriods, cycleLengths } from "./cycle.js";
+import { ringSVG } from "../shared/cycleview.js";
 import { createTrip } from "../shared/trip.js";
+import { createSpend } from "../shared/spend.js";
+import { createVault } from "../shared/vault.js";
+import { createNav } from "../shared/nav.js";
 
 const STORE = "topu.v1";
 const CACHE = "topu.remote.v1";
@@ -68,7 +72,17 @@ async function refreshRemote() {
   }
 }
 
-// ---------- forecast sync (only dates go to the server) ----------
+// ---------- forecast sync ----------
+// By default only the predicted dates go to the server (for reminders).
+// If she switches on "Let Efey see my cycle", her period dates go too,
+// and her flow and feelings only if she also allows that.
+function sharedCopy() {
+  const since = addDays(todayISO(), -60);
+  const logs = {};
+  // Flow and symptoms only. Her written notes never leave the phone.
+  if (state.settings.shareFeelings) for (const [d, l] of Object.entries(state.logs)) if (d >= since && (l.flow || (l.symptoms || []).length)) logs[d] = { flow: l.flow || "", symptoms: l.symptoms || [] };
+  return { periods: state.periods.slice(-12), min: defaults().min, max: defaults().max, periodLength: CONFIG.PERIOD_LENGTH, logs: state.settings.shareFeelings ? logs : null };
+}
 let syncTimer;
 function scheduleForecastSync() { clearTimeout(syncTimer); syncTimer = setTimeout(syncForecast, 700); }
 async function syncForecast() {
@@ -82,7 +96,9 @@ async function syncForecast() {
     period_start: p.lastStart ?? null,
     period_end: p.lastEnd ?? null,
     period_length: p.periodLength,
-    share_heads_up: !!state.settings.shareHeadsUp,
+    share_heads_up: !!(state.settings.shareHeadsUp || state.settings.shareCycle),
+    share_full: !!state.settings.shareCycle,
+    shared: state.settings.shareCycle ? sharedCopy() : null,
     updated_at: new Date().toISOString(),
   };
   const { error } = await sb.from("cycle_forecast").upsert(row);
@@ -122,7 +138,7 @@ function removePeriod(start) {
 }
 
 // ---------- screens ----------
-const routes = ["today", "calendar", "letters", "trip", "me"];
+const routes = ["today", "calendar", "letters", "trip", "spending", "vault", "me"];
 
 // ----- Trip (shared with Efey) -----
 const trip = createTrip({
@@ -130,7 +146,12 @@ const trip = createTrip({
   rerender: () => { if (route() === "trip") render(); },
   privateHint: periodHint,
 });
-let tripStarted = false;
+const names = { her: CONFIG.HER_NAME, him: CONFIG.HIS_NAME };
+const spend = createSpend({ sb: () => sb, role: "her", names, rerender: () => { if (route() === "spending") render(); } });
+const vault = createVault({ sb: () => sb, role: "her", names, rerender: () => { if (route() === "vault") render(); } });
+const shared = { trip, spending: spend, vault };
+const started = new Set();
+let nav = null;
 
 /** Computed on this phone only, never sent to the server. */
 function periodHint(start, end) {
@@ -149,45 +170,29 @@ function periodHint(start, end) {
   }
   return null;
 }
+function todaySub() {
+  const p = pred();
+  if (p.status === "period") return `day ${p.periodDay} of your period`;
+  if (p.status === "before") return `${plural(p.daysUntil, "day")} to your window`;
+  if (p.status === "window") return "your window is here";
+  return "";
+}
 function route() { const h = location.hash.slice(1); return routes.includes(h) ? h : "today"; }
 let calMonth = todayISO().slice(0, 7);
 
 function render() {
   if (!me) return;
   const r = route();
-  $$(".tab").forEach((t) => t.setAttribute("aria-current", t.dataset.tab === r ? "page" : "false"));
-  const unread = (remote.notes || []).some((n) => !n.read_at) || (remote.letters || []).some((l) => !l.opened_at);
-  const lt = $('.tab[data-tab="letters"]');
-  lt.querySelector(".badge-dot")?.remove();
-  if (unread) lt.insertAdjacentHTML("beforeend", `<i class="badge-dot" aria-hidden="true"></i>`);
-  lt.setAttribute("aria-label", `From ${CONFIG.HIS_NAME}${unread ? ", something new" : ""}`);
+  nav?.refresh();
   const main = $("#main");
   main.className = "screen";
-  if (r === "trip" && !tripStarted) { tripStarted = true; trip.load(); }
-  main.innerHTML = { today: viewToday, calendar: viewCalendar, letters: viewLetters, trip: trip.view, me: viewMe }[r]();
-  if (r === "trip") trip.bind(main); else bind[r]?.(main);
+  const mod = shared[r];
+  if (mod && !started.has(r)) { started.add(r); mod.load(); }
+  main.innerHTML = mod ? mod.view() : { today: viewToday, calendar: viewCalendar, letters: viewLetters, me: viewMe }[r]();
+  if (mod) mod.bind(main); else bind[r]?.(main);
 }
 
 // ----- Today -----
-function ringSVG(p) {
-  const n = p.status === "none" ? 25 : Math.min(45, Math.max(p.hi + 1, p.cycleDay || 0));
-  const cx = 140, cy = 140, R = 118;
-  let out = "";
-  for (let i = 1; i <= n; i++) {
-    const a = -Math.PI / 2 + ((i - 1) / n) * Math.PI * 2;
-    const x = (cx + R * Math.cos(a)).toFixed(1), y = (cy + R * Math.sin(a)).toFixed(1);
-    let kind = "rest";
-    if (p.status !== "none") {
-      if (i <= (p.lastEnd ? diffDays(p.lastStart, p.lastEnd) + 1 : p.periodLength)) kind = "period";
-      else if (i >= p.lo + 1 && i <= p.hi + 1) kind = "window";
-    }
-    const when = p.status === "none" ? "future" : i < p.cycleDay ? "past" : "future";
-    const isToday = i === p.cycleDay;
-    out += `<circle class="bead ${kind} ${when}" cx="${x}" cy="${y}" r="${isToday ? 9 : 6.5}"/>`;
-    if (isToday) out += `<circle class="bead-today" cx="${x}" cy="${y}" r="14"/>`;
-  }
-  return `<svg viewBox="0 0 280 280" aria-hidden="true">${out}</svg>`;
-}
 
 function viewToday() {
   const p = pred();
@@ -454,9 +459,20 @@ function viewMe() {
     <h2 class="section-title">Notifications</h2>
     <div class="card" id="push-card">${loadingHTML}</div>
     <h2 class="section-title">Sharing</h2>
-    <ul class="list"><li><label class="row" for="share"><span class="grow"><span class="row-title">Give ${esc(CONFIG.HIS_NAME)} a heads-up</span></span>
-      <input class="switch" type="checkbox" role="switch" id="share" ${state.settings.shareHeadsUp ? "checked" : ""}></label></li></ul>
-    <p class="footnote">When on, he gets a short notification 3 days before your window and when your period starts. Your logs, flow and feelings stay on this phone. He never sees them.</p>
+    <ul class="list">
+      <li><label class="row" for="share-cycle"><span class="grow"><span class="row-title">Let ${esc(CONFIG.HIS_NAME)} see my cycle</span>
+        <span class="row-sub">Your ring, dates and calendar, plus reminders so he can look after you</span></span>
+        <input class="switch" type="checkbox" role="switch" id="share-cycle" ${state.settings.shareCycle ? "checked" : ""}></label></li>
+      ${state.settings.shareCycle ? `<li><label class="row" for="share-feel"><span class="grow"><span class="row-title">Also share flow and how I feel</span>
+        <span class="row-sub">Flow and symptoms from the last 60 days. Your written notes stay private.</span></span>
+        <input class="switch" type="checkbox" role="switch" id="share-feel" ${state.settings.shareFeelings ? "checked" : ""}></label></li>`
+      : `<li><label class="row" for="share"><span class="grow"><span class="row-title">Just give ${esc(CONFIG.HIS_NAME)} a heads-up</span>
+        <span class="row-sub">A notification 3 days before your window and when it starts, nothing else</span></span>
+        <input class="switch" type="checkbox" role="switch" id="share" ${state.settings.shareHeadsUp ? "checked" : ""}></label></li>`}
+    </ul>
+    <p class="footnote">${state.settings.shareCycle
+      ? `${esc(CONFIG.HIS_NAME)} gets a heads-up 3 days before your window, a notification when it starts, and a morning reminder on each period day. ${state.settings.shareFeelings ? "He also sees your flow and feelings." : "Your flow and feelings stay on this phone."} Turn it off any time and he stops seeing it straight away.`
+      : "Your logs, flow and feelings stay on this phone. He never sees them."}</p>
     <h2 class="section-title">Your cycle</h2>
     ${stats}
     <ul class="list" style="margin-top:12px"><li><button class="row" id="usual"><span class="grow"><span class="row-title">Usual cycle length</span></span>
@@ -568,7 +584,17 @@ const bind = {
   },
   me(main) {
     fillPushCard();
-    $("#share", main).addEventListener("change", (e) => { state.settings.shareHeadsUp = e.target.checked; save(); toast(e.target.checked ? "Heads-up on" : "Heads-up off"); });
+    $("#share", main)?.addEventListener("change", (e) => { state.settings.shareHeadsUp = e.target.checked; save(); toast(e.target.checked ? "Heads-up on" : "Heads-up off"); });
+    $("#share-cycle", main)?.addEventListener("change", (e) => {
+      state.settings.shareCycle = e.target.checked;
+      if (!e.target.checked) state.settings.shareFeelings = false;
+      save(); render(); $("#share-cycle")?.focus();
+      toast(e.target.checked ? `${CONFIG.HIS_NAME} can see your cycle now` : `${CONFIG.HIS_NAME} can't see your cycle anymore`);
+    });
+    $("#share-feel", main)?.addEventListener("change", (e) => {
+      state.settings.shareFeelings = e.target.checked; save(); render(); $("#share-feel")?.focus();
+      toast(e.target.checked ? "Sharing how you feel" : "Feelings stay on your phone");
+    });
     $("#usual", main).addEventListener("click", openUsualSheet);
     $$("[data-day]", main).forEach((b) => b.addEventListener("click", () => openDaySheet(b.dataset.day)));
     $("#export", main).addEventListener("click", exportBackup);
@@ -620,7 +646,7 @@ function openPing(kind) {
 
 // ---------- sign in & welcome ----------
 function showLogin(message = "") {
-  $("#tabbar").hidden = true;
+  document.body.classList.remove("signed-in");
   const main = $("#main");
   main.className = "center-screen";
   main.innerHTML = `
@@ -645,7 +671,7 @@ function showLogin(message = "") {
 }
 
 function showWelcome() {
-  $("#tabbar").hidden = true;
+  document.body.classList.remove("signed-in");
   const main = $("#main");
   main.className = "center-screen";
   const today = todayISO();
@@ -670,7 +696,7 @@ function showWelcome() {
 }
 
 function showMessage(title, text, withSignOut) {
-  $("#tabbar").hidden = true;
+  document.body.classList.remove("signed-in");
   const main = $("#main");
   main.className = "center-screen";
   main.innerHTML = `<h1 class="wordmark">3yo <em>Topu</em></h1><div class="card">${stateHTML(title, text)}</div>
@@ -679,15 +705,25 @@ function showMessage(title, text, withSignOut) {
 }
 
 function startApp() {
-  $("#tabbar").hidden = false;
+  document.body.classList.add("signed-in");
+  nav = nav || createNav({
+    current: route, foot: `Made with love by ${CONFIG.HIS_NAME}`,
+    sections: [
+      { id: "today", label: "Today", sub: todaySub },
+      { id: "calendar", label: "Calendar" },
+      { id: "letters", label: `From ${CONFIG.HIS_NAME}`, badge: () => (remote.notes || []).some((n) => !n.read_at) || (remote.letters || []).some((l) => !l.opened_at) },
+      { id: "trip", label: "Trip" },
+      { id: "spending", label: "Spending", sub: () => (spend.loaded && spend.todayTotal() ? `today RM ${spend.todayTotal().toFixed(2)}` : "") },
+      { id: "vault", label: "Vault", sub: () => (vault.soonCount ? `${vault.soonCount} expiring soon` : "files and notes") },
+      { id: "me", label: "You" },
+    ],
+  });
   render();
   refreshRemote();
   scheduleForecastSync();
 }
 
 async function boot() {
-  $$("[data-icon]").forEach((el) => (el.outerHTML = ICONS[el.dataset.icon]));
-  $('.tab[data-tab="letters"]').lastChild.textContent = `From ${CONFIG.HIS_NAME}`;
   if (!isConfigured()) return showMessage("Not set up yet", "Fill in shared/config.js first (README step 4).");
   sb = sb || makeClient("her");
   if (!sb) return showMessage("Couldn't start", "The app files didn't load fully. Check your connection and reopen.");
@@ -712,7 +748,7 @@ async function boot() {
 
 window.addEventListener("hashchange", () => { render(); $("#main").focus({ preventScroll: true }); window.scrollTo(0, 0); });
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && me) { render(); refreshRemote(); if (tripStarted) trip.load(); }
+  if (document.visibilityState === "visible" && me) { render(); refreshRemote(); for (const k of started) shared[k].load(); }
 });
 registerSW();
 window.addEventListener("load", boot);

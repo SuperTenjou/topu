@@ -3,6 +3,7 @@ import {
   $, $$, esc, plural, toast, fmt, todayISO, addDays, diffDays,
   openSheet, sheetHead, loadingHTML, stateHTML, callNotify,
 } from "./core.js";
+import { uploadFile, openFile } from "./vault.js";
 
 const CATS = {
   transport: ["🚆", "Getting there"],
@@ -30,7 +31,7 @@ const money = new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR
  */
 export function createTrip({ sb, role, names, rerender, privateHint }) {
   const other = role === "her" ? "him" : "her";
-  const s = { trip: undefined, items: [], loading: false, error: false, tab: "where", destFilter: "" };
+  const s = { trip: undefined, items: [], spent: [], files: [], loading: false, error: false, tab: "where", destFilter: "" };
 
   async function load() {
     s.loading = true; s.error = false; rerender();
@@ -42,6 +43,11 @@ export function createTrip({ sb, role, names, rerender, privateHint }) {
         const { data, error: e2 } = await sb().from("trip_items").select("*").eq("trip_id", s.trip.id).order("created_at", { ascending: true });
         if (e2) throw e2;
         s.items = data;
+        const [ex, vf] = await Promise.all([
+          sb().from("expenses").select("amount, category").eq("trip_id", s.trip.id),
+          sb().from("vault_items").select("*").not("trip_item_id", "is", null),
+        ]);
+        s.spent = ex.data || []; s.files = vf.data || [];
       } else s.items = [];
     } catch (e) {
       console.warn(e); s.error = true;
@@ -114,7 +120,8 @@ export function createTrip({ sb, role, names, rerender, privateHint }) {
 
   function itemRow(it, { showDay = false } = {}) {
     const [emoji] = CATS[it.category] || CATS.other;
-    const sub = [it.at_time, showDay && it.day ? fmt.short(it.day) : "", it.dest ? "📍 " + it.dest : "", it.place].filter(Boolean).join(" · ");
+    const nFiles = s.files.filter((f) => f.trip_item_id === it.id).length;
+    const sub = [it.at_time, showDay && it.day ? fmt.short(it.day) : "", it.dest ? "📍 " + it.dest : "", it.place, nFiles ? `📎 ${nFiles}` : ""].filter(Boolean).join(" · ");
     return `<li><div class="row trip-item ${it.done ? "is-done" : ""}">
       <button class="trip-check" data-done="${it.id}" role="checkbox" aria-checked="${it.done}" aria-label="Done: ${esc(it.title)}"><span aria-hidden="true"></span></button>
       <button class="grow trip-open" data-item="${it.id}">
@@ -289,14 +296,22 @@ export function createTrip({ sb, role, names, rerender, privateHint }) {
 
   function budgetView() {
     const costed = s.items.filter((i) => (i.kind === "plan" || i.kind === "idea") && i.cost != null);
-    if (!costed.length) return `<div class="card">${stateHTML("No costs yet", "Add a cost to any plan item or idea and it adds up here.")}</div>`;
+    const spentTotal = s.spent.reduce((a, e) => a + Number(e.amount), 0);
+    const plannedTotal = costed.filter((i) => i.kind === "plan").reduce((a, i) => a + Number(i.cost), 0);
+    const actual = spentTotal ? `<section class="trip-total" aria-label="Spent on the trip" style="margin-bottom:14px;background:var(--pink-soft)">
+        <span class="trip-total-num">${esc(money.format(spentTotal))}</span>
+        <span class="trip-total-lbl">actually spent on the trip${plannedTotal ? ` · ${Math.round((spentTotal / plannedTotal) * 100)}% of the plan` : ""}</span>
+        ${plannedTotal ? `<span class="trip-bar-track" aria-hidden="true" style="margin-top:6px"><i style="width:${Math.min(100, (spentTotal / plannedTotal) * 100).toFixed(1)}%"></i></span>` : ""}
+        <span class="trip-total-sub">From payments marked as part of the trip in Spending</span>
+      </section>` : "";
+    if (!costed.length) return actual + `<div class="card">${stateHTML("No costs yet", "Add a cost to any plan item or idea and it adds up here.")}</div>`;
     const planned = costed.filter((i) => i.kind === "plan");
     const total = planned.reduce((a, i) => a + Number(i.cost), 0);
     const booked = planned.filter((i) => i.booked).reduce((a, i) => a + Number(i.cost), 0);
     const ideasTotal = costed.filter((i) => i.kind === "idea").reduce((a, i) => a + Number(i.cost), 0);
     const byCat = Object.keys(CATS).map((c) => [c, planned.filter((i) => i.category === c).reduce((a, i) => a + Number(i.cost), 0)]).filter(([, v]) => v > 0);
     const max = Math.max(1, ...byCat.map(([, v]) => v));
-    return `
+    return `${actual}
       <section class="trip-total" aria-label="Trip total">
         <span class="trip-total-num">${esc(money.format(total))}</span>
         <span class="trip-total-lbl">planned so far · ${esc(money.format(total / 2))} each if you split it</span>
@@ -341,12 +356,33 @@ export function createTrip({ sb, role, names, rerender, privateHint }) {
           <label class="field trip-switch-field"><span>Booked</span><input class="switch" type="checkbox" role="switch" name="booked" ${it.booked ? "checked" : ""}></label>
         </div>
         <label class="field"><span>Notes (optional)</span><textarea class="input" name="note" maxlength="1000" style="min-height:80px" placeholder="Booking number, link, what to bring">${esc(it.note || "")}</textarea></label>
+        ${item ? `<div class="field"><span class="field-legend" style="display:block">Files (tickets, bookings)</span>
+          <div class="trip-files">${s.files.filter((f) => f.trip_item_id === it.id).map((f) =>
+            `<button type="button" class="btn btn-soft trip-file" data-file="${f.id}">📎 ${esc(f.title)}</button>`).join("")}
+          <label class="btn btn-plain" for="item-attach">+ Attach a file</label></div>
+          <input id="item-attach" type="file" accept="image/*,application/pdf" class="visually-hidden">
+          <span class="footnote" style="display:block;margin-top:4px">Saved in the Vault's Trip folder and kept on both phones for offline use.</span></div>` : ""}
         ${item ? `<p class="footnote" style="margin:-4px 4px 14px">Added by ${esc(nameOf(it.created_by))}</p>` : ""}
         <p class="error-text" id="item-err" role="alert"></p>
         <button class="btn btn-primary btn-block" type="submit">${item ? "Save" : "Add"}</button>
         ${item ? `<p style="text-align:center;margin-top:8px"><button type="button" class="btn btn-danger" id="item-del">Delete</button></p>` : ""}
       </form>`);
     const form = dlg.querySelector("#item-form");
+    dlg.querySelectorAll("[data-file]").forEach((b) => b.addEventListener("click", () => {
+      const f = s.files.find((x) => String(x.id) === b.dataset.file); if (f) openFile(sb(), f);
+    }));
+    dlg.querySelector("#item-attach")?.addEventListener("change", async (ev) => {
+      const file = ev.target.files[0]; if (!file) return;
+      const lbl = dlg.querySelector('label[for="item-attach"]'); lbl.textContent = "Uploading…";
+      try {
+        const v = await uploadFile(sb(), role, file, { folder: "Trip", title: `${it.title} · ${file.name.replace(/\.\w+$/, "")}`, trip_item_id: it.id });
+        s.files.push(v);
+        lbl.insertAdjacentHTML("beforebegin", `<button type="button" class="btn btn-soft trip-file" data-file="${v.id}">📎 ${esc(v.title)}</button>`);
+        lbl.previousElementSibling.addEventListener("click", () => openFile(sb(), v));
+        toast("Attached"); rerender();
+      } catch (x) { toast(x?.message === "too-big" ? "That file is over 50 MB" : "Couldn't upload"); }
+      lbl.textContent = "+ Attach a file";
+    });
     const syncKind = () => { dlg.querySelector("#when-row").hidden = form.elements.kind.value !== "plan"; };
     form.querySelectorAll('input[name="kind"]').forEach((r) => r.addEventListener("change", syncKind));
     syncKind();

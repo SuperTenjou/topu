@@ -3,11 +3,11 @@
 -- Replace the two emails with the ones you used.
 
 insert into public.profiles (id, role, display_name)
-select id, 'her', 'Zarifah' from auth.users where email = 'toffu19@gmail.com'
+select id, 'her', 'Zarifah' from auth.users where email = 'HER_EMAIL_HERE'
 on conflict (id) do update set role = excluded.role, display_name = excluded.display_name;
 
 insert into public.profiles (id, role, display_name)
-select id, 'him', 'Efey' from auth.users where email = 'efeys800@gmail.com'
+select id, 'him', 'Efey' from auth.users where email = 'YOUR_EMAIL_HERE'
 on conflict (id) do update set role = excluded.role, display_name = excluded.display_name;
 
 -- Check: this should show exactly 2 rows, one 'her' and one 'him'.

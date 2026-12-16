@@ -1,9 +1,9 @@
 // Admin portal's service worker: works offline + shows push notifications.
-const VERSION = "topu-admin-v2";
+const VERSION = "topu-admin-v4";
 const SHELL = [
   "./", "./index.html", "./admin.js", "./admin.css", "./manifest.webmanifest",
   "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png",
-  "../shared/base.css", "../shared/trip.css", "../shared/trip.js", "../shared/core.js", "../shared/config.js", "../shared/vendor/supabase.js",
+  "../shared/base.css", "../shared/trip.css", "../shared/trip.js", "../shared/nav.js", "../shared/spend.js", "../shared/spend.css", "../shared/vault.js", "../shared/vault.css", "../shared/cycle.css", "../shared/cycleview.js", "./hercycle.js", "../app/cycle.js", "../shared/core.js", "../shared/config.js", "../shared/vendor/supabase.js",
 ];
 
 self.addEventListener("install", (e) => {

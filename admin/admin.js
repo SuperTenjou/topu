@@ -6,6 +6,10 @@ import {
   callNotify, pushStatus, enablePush, disablePush, registerSW, ICONS,
 } from "../shared/core.js";
 import { createTrip } from "../shared/trip.js";
+import { createSpend } from "../shared/spend.js";
+import { createVault } from "../shared/vault.js";
+import { createNav } from "../shared/nav.js";
+import { createHerCycle } from "./hercycle.js";
 
 const HER = CONFIG.HER_NAME;
 const MILESTONES = [30, 14, 7, 3, 1, 0];
@@ -34,28 +38,30 @@ async function refresh() {
 const nextMeetup = () => (data.meetups || []).find((m) => diffDays(todayISO(), m.meet_on) >= 0) || null;
 
 // ---------- screens ----------
-const routes = ["home", "notes", "letters", "meetup", "trip"];
+const routes = ["home", "cycle", "notes", "letters", "meetup", "trip", "spending", "vault"];
 const trip = createTrip({
   sb: () => sb, role: "him", names: { her: CONFIG.HER_NAME, him: CONFIG.HIS_NAME },
   rerender: () => { if (route() === "trip") render(); },
 });
-let tripStarted = false;
+const names = { her: CONFIG.HER_NAME, him: CONFIG.HIS_NAME };
+const spend = createSpend({ sb: () => sb, role: "him", names, rerender: () => { if (route() === "spending") render(); } });
+const vault = createVault({ sb: () => sb, role: "him", names, rerender: () => { if (route() === "vault") render(); } });
+const herCycle = createHerCycle({ sb: () => sb, rerender: () => { if (route() === "cycle") render(); }, sendNote: (body) => saveNote(body, "now") });
+const shared = { trip, spending: spend, vault, cycle: herCycle };
+const started = new Set();
+let nav = null;
 const route = () => { const h = location.hash.slice(1); return routes.includes(h) ? h : "home"; };
 
 function render() {
   if (!me) return;
   const r = route();
-  $$(".tab").forEach((t) => t.setAttribute("aria-current", t.dataset.tab === r ? "page" : "false"));
-  const unseen = (data.pings || []).some((p) => !p.seen_at);
-  const ht = $('.tab[data-tab="home"]');
-  ht.querySelector(".badge-dot")?.remove();
-  if (unseen) ht.insertAdjacentHTML("beforeend", `<i class="badge-dot" aria-hidden="true"></i>`);
-  ht.setAttribute("aria-label", unseen ? `Home, ${HER} needs you` : "Home");
+  nav?.refresh();
   const main = $("#main");
   main.className = "screen";
-  if (r === "trip" && !tripStarted) { tripStarted = true; trip.load(); }
-  main.innerHTML = { home: viewHome, notes: viewNotes, letters: viewLetters, meetup: viewMeetup, trip: trip.view }[r]();
-  if (r === "trip") trip.bind(main); else bind[r](main);
+  const mod = shared[r];
+  if (mod && !started.has(r)) { started.add(r); mod.load(); }
+  main.innerHTML = mod ? mod.view() : { home: viewHome, notes: viewNotes, letters: viewLetters, meetup: viewMeetup }[r]();
+  if (mod) mod.bind(main); else bind[r](main);
 }
 
 /** Shared wrapper for loading / error states of a list. */
@@ -374,7 +380,7 @@ const bind = {
 
 // ---------- sign in ----------
 function centerScreen(html) {
-  $("#tabbar").hidden = true;
+  document.body.classList.remove("signed-in");
   const main = $("#main"); main.className = "center-screen"; main.innerHTML = html;
 }
 function showLogin() {
@@ -404,7 +410,6 @@ function showMessage(title, text, withSignOut) {
 }
 
 async function boot() {
-  $$("[data-icon]").forEach((el) => (el.outerHTML = ICONS[el.dataset.icon]));
   if (!isConfigured()) return showMessage("Not set up yet", "Fill in shared/config.js first (README step 4).");
   sb = sb || makeClient("him");
   if (!sb) return showMessage("Couldn't start", "The app files didn't load fully. Check your connection and reopen.");
@@ -419,13 +424,27 @@ async function boot() {
       : showMessage("Couldn't load your account", `Supabase said: ${e?.message || e?.code || "unknown error"}`, true);
   }
   if (!me || me.role !== "him") { me = null; return showMessage("Wrong account", "This account isn't linked as the admin. Sign out and use yours.", true); }
-  $("#tabbar").hidden = false;
+  document.body.classList.add("signed-in");
+  nav = nav || createNav({
+    current: route, foot: `Signed in as ${me.user.email}`,
+    sections: [
+      { id: "home", label: "Home", sub: () => ((data.pings || []).some((p) => !p.seen_at) ? `${HER} needs you` : ""), badge: () => (data.pings || []).some((p) => !p.seen_at) },
+      { id: "cycle", label: `${HER}'s cycle`, sub: () => herCycle.sub() },
+      { id: "notes", label: "Notes" },
+      { id: "letters", label: "Letters" },
+      { id: "meetup", label: "Meetup", sub: () => { const m = nextMeetup(); return m ? `${plural(diffDays(todayISO(), m.meet_on), "day")} to go` : ""; } },
+      { id: "trip", label: "Trip" },
+      { id: "spending", label: "Spending", sub: () => (spend.loaded && spend.todayTotal() ? `today RM ${spend.todayTotal().toFixed(2)}` : "") },
+      { id: "vault", label: "Vault", sub: () => (vault.soonCount ? `${vault.soonCount} expiring soon` : "files and notes") },
+    ],
+  });
   render(); refresh();
+  if (!started.has("cycle")) { started.add("cycle"); herCycle.load(); }
 }
 
 window.addEventListener("hashchange", () => { render(); $("#main").focus({ preventScroll: true }); window.scrollTo(0, 0); });
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && me) { refresh(); if (tripStarted) trip.load(); }
+  if (document.visibilityState === "visible" && me) { refresh(); for (const k of started) shared[k].load(); }
 });
 registerSW();
 window.addEventListener("load", boot);

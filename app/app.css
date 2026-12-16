@@ -1,32 +1,5 @@
 /* Her app: screen-specific styles */
 
-/* ---------- Today: the bead ring (focal point) ---------- */
-.hero {
-  background: var(--card); border-radius: var(--r-hero); box-shadow: var(--shadow-hero);
-  padding: 20px 18px 18px; text-align: center;
-}
-.ring-wrap { position: relative; width: min(280px, 78vw); aspect-ratio: 1; margin: 0 auto; }
-.ring-wrap svg { width: 100%; height: 100%; display: block; }
-.ring-center {
-  position: absolute; inset: 22%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center;
-}
-.ring-big { font-size: 54px; font-weight: 850; line-height: 1; color: var(--rose); letter-spacing: -0.02em; }
-.ring-big.words { font-size: 34px; }
-.ring-label { font-size: 15px; color: var(--ink-2); margin-top: 6px; font-weight: 600; line-height: 1.25; }
-.bead { transition: r 0.3s ease; }
-.bead.period { fill: var(--pink); }
-.bead.window { fill: var(--butter); }
-.bead.rest { fill: var(--line); }
-.bead.past { opacity: 1; }
-.bead.future { opacity: 0.75; }
-.bead-today { fill: none; stroke: var(--rose); stroke-width: 3; }
-
-.hero-lines { margin: 14px 0 16px; }
-.hero-lines p { margin: 2px 0; }
-.hero-main { font-weight: 700; font-size: 18px; }
-.hero-sub { color: var(--ink-2); font-size: 15px; }
-
 /* ---------- Today: meetup + note ---------- */
 .meet {
   margin-top: 14px; background: var(--butter-soft); border-radius: var(--r-card); padding: 18px;
@@ -51,36 +24,6 @@
 .tell { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .tell .btn { flex-direction: column; gap: 4px; min-height: 76px; padding: 10px 6px; font-size: 15px; border-radius: 18px; }
 .tell .btn .emoji { font-size: 24px; line-height: 1; }
-
-/* ---------- Calendar ---------- */
-.cal-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 12px; }
-.cal-head h2 { font-size: 22px; margin: 0; font-weight: 800; }
-.cal-head .nav { display: flex; gap: 8px; }
-.cal { background: var(--card); border-radius: var(--r-card); padding: 12px 8px 14px; }
-.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 4px; }
-.cal-dow { text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-2); padding: 4px 0 8px; }
-.day {
-  position: relative; aspect-ratio: 1; max-height: 52px; border: 0; background: none; font: inherit; color: var(--ink);
-  display: grid; place-items: center; border-radius: 50%; margin: 0 auto; width: 100%; max-width: 48px; min-height: 44px;
-  font-weight: 600; font-size: 16px;
-}
-.day:hover { background: var(--pink-soft); }
-.day.period { background: var(--pink); color: var(--on-pink); }
-.day.predicted { box-shadow: inset 0 0 0 2px var(--pink); background: none; }
-.day.window { background: var(--butter-soft); }
-.day.today { color: var(--rose); font-weight: 850; }
-.day.period.today { color: var(--on-pink); }
-.day.today::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; border: 2.5px solid var(--rose); }
-.day .dot { position: absolute; bottom: 5px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--rose); }
-.day.empty { visibility: hidden; }
-
-.legend { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 14px 6px 0; font-size: 14px; color: var(--ink-2); }
-.legend span { display: inline-flex; align-items: center; gap: 7px; }
-.legend i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
-.legend .l-period { background: var(--pink); }
-.legend .l-pred { box-shadow: inset 0 0 0 2px var(--pink); }
-.legend .l-window { background: var(--butter); }
-.legend .l-note { width: 6px; height: 6px; background: var(--rose); }
 
 /* ---------- From Efey ---------- */
 .letter-row .env {
